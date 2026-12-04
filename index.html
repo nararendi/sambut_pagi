@@ -1596,17 +1596,6 @@
               </svg>
               <span>Unduh Rekap (.xlsx)</span>
             </button>
-            <!-- Cetak Laporan -->
-            <button onclick="cetakRekapLaporan()"
-              class="inline-flex items-center gap-2 px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs sm:text-sm font-semibold shadow-md transition active:scale-95 cursor-pointer"
-              title="Cetak Dokumen Rekap Resmi (A4)">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                  d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z">
-                </path>
-              </svg>
-              <span>Cetak Rekap</span>
-            </button>
           </div>
         </div>
 
@@ -5467,7 +5456,72 @@
         return;
       }
 
-      const ws = XLSX.utils.json_to_sheet(rows);
+      const dParts = targetDate.split('-');
+      let hariTanggalStr = targetDate;
+      if (dParts.length === 3) {
+        const dObj = new Date(parseInt(dParts[0], 10), parseInt(dParts[1], 10) - 1, parseInt(dParts[2], 10));
+        hariTanggalStr = getIndonesianDateString(dObj);
+      }
+
+      const harianHeader = ['No', 'Tanggal', 'Nama Guru & Karyawan', 'Jabatan / Tugas', 'Jam Kehadiran', 'Ketepatan Waktu', 'Status Sambut Pagi', 'Keterangan'];
+      const harianAoa = [
+        ['REKAPITULASI PRESENSI SAMBUT PAGI - SMK ASSALAAM BANDUNG'],
+        [`Hari, Tanggal: ${hariTanggalStr}`],
+        [],
+        harianHeader
+      ];
+
+      rows.forEach(r => {
+        harianAoa.push([
+          r["No"],
+          r["Tanggal"],
+          r["Nama Guru & Karyawan"],
+          r["Jabatan / Tugas"],
+          r["Jam Kehadiran"],
+          r["Ketepatan Waktu"],
+          r["Status Sambut Pagi"],
+          r["Keterangan"]
+        ]);
+      });
+
+      const ws = XLSX.utils.aoa_to_sheet(harianAoa);
+      const totalColsHarian = harianHeader.length;
+      ws['!merges'] = [
+        { s: { r: 0, c: 0 }, e: { r: 0, c: totalColsHarian - 1 } },
+        { s: { r: 1, c: 0 }, e: { r: 1, c: totalColsHarian - 1 } }
+      ];
+
+      const thinBorderHarian = {
+        top: { style: 'thin', color: { rgb: 'CBD5E1' } },
+        bottom: { style: 'thin', color: { rgb: 'CBD5E1' } },
+        left: { style: 'thin', color: { rgb: 'CBD5E1' } },
+        right: { style: 'thin', color: { rgb: 'CBD5E1' } }
+      };
+
+      if (ws['A1']) ws['A1'].s = { font: { bold: true, sz: 13, color: { rgb: '0F172A' } }, alignment: { horizontal: 'center', vertical: 'center' } };
+      if (ws['A2']) ws['A2'].s = { font: { bold: true, sz: 11, color: { rgb: '047857' } }, alignment: { horizontal: 'center', vertical: 'center' } };
+
+      for (let r = 3; r < harianAoa.length; r++) {
+        for (let c = 0; c < totalColsHarian; c++) {
+          const cellRef = XLSX.utils.encode_cell({ r, c });
+          if (!ws[cellRef]) ws[cellRef] = { t: 's', v: '' };
+          if (r === 3) {
+            ws[cellRef].s = {
+              font: { bold: true, sz: 10, color: { rgb: '0F172A' } },
+              fill: { fgColor: { rgb: 'E2E8F0' } },
+              alignment: { horizontal: 'center', vertical: 'center' },
+              border: thinBorderHarian
+            };
+          } else {
+            ws[cellRef].s = {
+              font: { sz: 10, color: { rgb: '1E293B' } },
+              alignment: { horizontal: (c === 2 || c === 3 || c === 7) ? 'left' : 'center', vertical: 'center' },
+              border: thinBorderHarian
+            };
+          }
+        }
+      }
+
       ws['!cols'] = [
         { wch: 6 },
         { wch: 14 },
