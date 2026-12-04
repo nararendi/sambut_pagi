@@ -19,8 +19,8 @@
     rel="stylesheet">
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- SheetJS CDN (Untuk Baca & Tulis File Excel .xlsx) -->
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- SheetJS + Style CDN (Untuk Baca & Tulis File Excel .xlsx dengan Border & Styling) -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -5369,6 +5369,8 @@
         const year = parseInt(parts[0], 10) || new Date().getFullYear();
         const month = parseInt(parts[1], 10) || (new Date().getMonth() + 1);
         const daysInMonth = new Date(year, month, 0).getDate();
+        const monthsId = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+        const namaBulan = `${monthsId[month - 1] || month} ${year}`;
 
         const recordMap = {};
         filtered.forEach(item => {
@@ -5377,11 +5379,15 @@
           if (dayNum) recordMap[`${String(item.pegawai_id)}_${dayNum}`] = item;
         });
 
+        const totalCols = 2 + daysInMonth + 4;
+        const titleRow = ['REKAPITULASI PRESENSI SAMBUT PAGI - SMK ASSALAAM BANDUNG'];
+        const periodRow = [`Periode: Bulan ${namaBulan}`];
+        const emptyRow = [];
         const headerRow = ['NO', 'NAMA GURU / KARYAWAN'];
         for (let d = 1; d <= daysInMonth; d++) headerRow.push(d);
         headerRow.push('SP', 'TS', 'OFF', '%');
 
-        const aoa = [headerRow];
+        const aoa = [titleRow, periodRow, emptyRow, headerRow];
         const sortedPegawai = [...dataPegawai].sort((a, b) => (a.nama_lengkap || '').localeCompare(b.nama_lengkap || ''));
 
         sortedPegawai.forEach((p, idx) => {
@@ -5414,6 +5420,42 @@
         });
 
         const ws = XLSX.utils.aoa_to_sheet(aoa);
+        ws['!merges'] = [
+          { s: { r: 0, c: 0 }, e: { r: 0, c: totalCols - 1 } },
+          { s: { r: 1, c: 0 }, e: { r: 1, c: totalCols - 1 } }
+        ];
+
+        const thinBorder = {
+          top: { style: 'thin', color: { rgb: 'CBD5E1' } },
+          bottom: { style: 'thin', color: { rgb: 'CBD5E1' } },
+          left: { style: 'thin', color: { rgb: 'CBD5E1' } },
+          right: { style: 'thin', color: { rgb: 'CBD5E1' } }
+        };
+
+        if (ws['A1']) ws['A1'].s = { font: { bold: true, sz: 13, color: { rgb: '0F172A' } }, alignment: { horizontal: 'center', vertical: 'center' } };
+        if (ws['A2']) ws['A2'].s = { font: { bold: true, sz: 11, color: { rgb: '047857' } }, alignment: { horizontal: 'center', vertical: 'center' } };
+
+        for (let r = 3; r < aoa.length; r++) {
+          for (let c = 0; c < totalCols; c++) {
+            const cellRef = XLSX.utils.encode_cell({ r, c });
+            if (!ws[cellRef]) ws[cellRef] = { t: 's', v: '' };
+            if (r === 3) {
+              ws[cellRef].s = {
+                font: { bold: true, sz: 10, color: { rgb: '0F172A' } },
+                fill: { fgColor: { rgb: 'E2E8F0' } },
+                alignment: { horizontal: 'center', vertical: 'center' },
+                border: thinBorder
+              };
+            } else {
+              ws[cellRef].s = {
+                font: { sz: 10, color: { rgb: '1E293B' } },
+                alignment: { horizontal: c === 1 ? 'left' : 'center', vertical: 'center' },
+                border: thinBorder
+              };
+            }
+          }
+        }
+
         const cols = [{ wch: 5 }, { wch: 32 }];
         for (let d = 1; d <= daysInMonth; d++) cols.push({ wch: 4 });
         cols.push({ wch: 5 }, { wch: 5 }, { wch: 5 }, { wch: 7 });
