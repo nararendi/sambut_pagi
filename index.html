@@ -5286,8 +5286,9 @@
       // Isi Lembar Pengesahan
       const elTglPengesahan = document.getElementById('print-tgl-pengesahan');
       if (elTglPengesahan) {
+        const nowObj = new Date();
         const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-        elTglPengesahan.innerText = `${dateObj.getDate()} ${months[dateObj.getMonth()]} ${dateObj.getFullYear()}`;
+        elTglPengesahan.innerText = `${nowObj.getDate()} ${months[nowObj.getMonth()]} ${nowObj.getFullYear()}`;
       }
 
       const elPetugas = document.getElementById('print-nama-petugas');
@@ -5306,32 +5307,23 @@
 
     // Unduh Rekap Laporan ke Excel (.xlsx) menggunakan SheetJS
     function unduhRekapExcel() {
+      const mode = document.getElementById('rekap-filter-mode') ? document.getElementById('rekap-filter-mode').value : 'harian';
       const filterDate = document.getElementById('rekap-filter-tanggal') ? document.getElementById('rekap-filter-tanggal').value : '';
+      const filterMonth = document.getElementById('rekap-filter-bulan') ? document.getElementById('rekap-filter-bulan').value : '';
       const filterStatus = document.getElementById('rekap-filter-status') ? document.getElementById('rekap-filter-status').value : '';
       const targetDate = filterDate || getFormattedDateToday();
+      const targetMonth = filterMonth || getFormattedDateToday().substring(0, 7);
 
       let filtered = dataPresensi.filter(item => {
-        const itemDate = item.tanggal || getFormattedDateToday();
-        const matchDate = !filterDate ? (itemDate === targetDate) : (itemDate === filterDate);
+        const itemDate = (item.tanggal ? String(item.tanggal).trim().substring(0, 10) : '') || getFormattedDateToday();
+        const matchPeriod = mode === 'bulanan' ? itemDate.startsWith(targetMonth) : (itemDate === targetDate);
         let matchStatus = true;
         const itemStatus = normalizePiketStatus(item.piket);
         if (filterStatus) {
           matchStatus = (itemStatus === filterStatus);
         }
-        return matchDate && matchStatus;
+        return matchPeriod && matchStatus;
       });
-
-      const harianWrapper = document.getElementById('tabel-rekap-wrapper');
-      const bulananWrapper = document.getElementById('tabel-rekap-bulanan-wrapper');
-      if (mode === 'bulanan') {
-        if (harianWrapper) harianWrapper.classList.add('hidden');
-        if (bulananWrapper) bulananWrapper.classList.remove('hidden');
-        renderRekapBulananMatrix(targetMonth, filterStatus, dateRecords);
-        return;
-      } else {
-        if (harianWrapper) harianWrapper.classList.remove('hidden');
-        if (bulananWrapper) bulananWrapper.classList.add('hidden');
-      }
 
       if (filtered.length === 0) {
         alert('Tidak ada data presensi untuk diunduh pada tanggal atau filter yang dipilih!');
