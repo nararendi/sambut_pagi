@@ -5359,24 +5359,86 @@
         };
       });
 
-      if (typeof XLSX !== 'undefined') {
-        const ws = XLSX.utils.json_to_sheet(rows);
-        ws['!cols'] = [
-          { wch: 6 },
-          { wch: 14 },
-          { wch: 34 },
-          { wch: 26 },
-          { wch: 16 },
-          { wch: 24 },
-          { wch: 20 },
-          { wch: 30 }
-        ];
-        const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, "Rekap_Presensi");
-        XLSX.writeFile(wb, `Rekap_Presensi_SMK_Assalaam_${targetDate}.xlsx`);
-      } else {
+      if (typeof XLSX === 'undefined') {
         alert('Library SheetJS belum termuat. Pastikan koneksi internet aktif untuk mengunduh Excel.');
+        return;
       }
+
+      if (mode === 'bulanan') {
+        const parts = targetMonth.split('-');
+        const year = parseInt(parts[0], 10) || new Date().getFullYear();
+        const month = parseInt(parts[1], 10) || (new Date().getMonth() + 1);
+        const daysInMonth = new Date(year, month, 0).getDate();
+
+        const recordMap = {};
+        filtered.forEach(item => {
+          const dStr = (item.tanggal ? String(item.tanggal).trim().substring(0, 10) : '');
+          const dayNum = parseInt(dStr.split('-')[2], 10);
+          if (dayNum) recordMap[`${String(item.pegawai_id)}_${dayNum}`] = item;
+        });
+
+        const headerRow = ['NO', 'NAMA GURU / KARYAWAN'];
+        for (let d = 1; d <= daysInMonth; d++) headerRow.push(d);
+        headerRow.push('SP', 'TS', 'OFF', '%');
+
+        const aoa = [headerRow];
+        const sortedPegawai = [...dataPegawai].sort((a, b) => (a.nama_lengkap || '').localeCompare(b.nama_lengkap || ''));
+
+        sortedPegawai.forEach((p, idx) => {
+          let spCount = 0, tsCount = 0, offCount = 0;
+          const row = [idx + 1, p.nama_lengkap];
+
+          for (let d = 1; d <= daysInMonth; d++) {
+            const rec = recordMap[`${String(p.id)}_${d}`];
+            if (!rec) {
+              row.push('-');
+              continue;
+            }
+            const st = normalizePiketStatus(rec.piket);
+            if (st === 'Sambut Pagi') {
+              spCount++;
+              row.push('SP');
+            } else if (st === 'Tidak Sambut Pagi') {
+              tsCount++;
+              row.push('TS');
+            } else {
+              offCount++;
+              row.push('OFF');
+            }
+          }
+
+          const totalActive = spCount + tsCount;
+          const pct = totalActive > 0 ? Math.round((spCount / totalActive) * 100) : 0;
+          row.push(spCount, tsCount, offCount, `${pct}%`);
+          aoa.push(row);
+        });
+
+        const ws = XLSX.utils.aoa_to_sheet(aoa);
+        const cols = [{ wch: 5 }, { wch: 32 }];
+        for (let d = 1; d <= daysInMonth; d++) cols.push({ wch: 4 });
+        cols.push({ wch: 5 }, { wch: 5 }, { wch: 5 }, { wch: 7 });
+        ws['!cols'] = cols;
+
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Rekap_Bulanan");
+        XLSX.writeFile(wb, `Rekap_Presensi_Bulanan_SMK_Assalaam_${targetMonth}.xlsx`);
+        return;
+      }
+
+      const ws = XLSX.utils.json_to_sheet(rows);
+      ws['!cols'] = [
+        { wch: 6 },
+        { wch: 14 },
+        { wch: 34 },
+        { wch: 26 },
+        { wch: 16 },
+        { wch: 24 },
+        { wch: 20 },
+        { wch: 30 }
+      ];
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Rekap_Harian");
+      XLSX.writeFile(wb, `Rekap_Presensi_Harian_SMK_Assalaam_${targetDate}.xlsx`);
     }
 
     // Modal Impor Functions
