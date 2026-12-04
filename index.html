@@ -207,7 +207,8 @@
       #app-wrapper,
       main,
       #tab-rekap,
-      #tabel-rekap-wrapper {
+      #tabel-rekap-wrapper,
+      #tabel-rekap-bulanan-wrapper {
         display: block !important;
         width: 100% !important;
         margin: 0 !important;
@@ -215,6 +216,18 @@
         background: transparent !important;
         border: none !important;
         box-shadow: none !important;
+      }
+
+      #tabel-rekap-bulanan {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        font-size: 7pt !important;
+      }
+
+      #tabel-rekap-bulanan th,
+      #tabel-rekap-bulanan td {
+        padding: 2px 3px !important;
+        border: 1px solid #cbd5e1 !important;
       }
 
       .print-only {
@@ -1709,6 +1722,30 @@
             <div id="rekap-empty-state" class="p-16 text-center text-slate-400 text-sm">
               Tidak ada data presensi yang ditemukan untuk tanggal atau filter yang dipilih.
             </div>
+          </div>
+        </div>
+
+        <!-- ==================== TABEL REKAP BULANAN (MATRIKS TANGGAL 1-31) ==================== -->
+        <div id="tabel-rekap-bulanan-wrapper"
+          class="hidden bg-white border border-slate-200/80 rounded-2xl shadow-[0_2px_12px_rgba(15,23,42,0.04)] overflow-hidden">
+          <div class="p-3 bg-slate-50/70 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 no-print">
+            <div class="font-bold text-slate-700">Keterangan Kode:</div>
+            <div class="flex flex-wrap items-center gap-3">
+              <span><strong class="text-emerald-600">SP</strong> = Sambut Pagi</span>
+              <span><strong class="text-amber-600">TS</strong> = Tidak Sambut Pagi</span>
+              <span><strong class="text-slate-500">OFF</strong> = Libur / Tidak Ada Jadwal</span>
+              <span><strong class="text-slate-300">-</strong> = Belum Ada Data</span>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs text-slate-700 border-collapse" id="tabel-rekap-bulanan">
+              <thead id="rekap-bulanan-thead" class="bg-slate-50/90 text-[10px] uppercase font-bold text-slate-600 border-b border-slate-200">
+                <!-- Rendered via JS -->
+              </thead>
+              <tbody id="rekap-bulanan-tbody" class="divide-y divide-slate-100">
+                <!-- Rendered via JS -->
+              </tbody>
+            </table>
           </div>
         </div>
 
@@ -4087,6 +4124,18 @@
       document.getElementById('count-filtered').innerText = filtered.length;
       document.getElementById('count-total').innerText = dataPegawai.length;
 
+      const harianWrapper = document.getElementById('tabel-rekap-wrapper');
+      const bulananWrapper = document.getElementById('tabel-rekap-bulanan-wrapper');
+      if (mode === 'bulanan') {
+        if (harianWrapper) harianWrapper.classList.add('hidden');
+        if (bulananWrapper) bulananWrapper.classList.remove('hidden');
+        renderRekapBulananMatrix(targetMonth, filterStatus, dateRecords);
+        return;
+      } else {
+        if (harianWrapper) harianWrapper.classList.remove('hidden');
+        if (bulananWrapper) bulananWrapper.classList.add('hidden');
+      }
+
       if (filtered.length === 0) {
         tbody.innerHTML = `<tr><td colspan="5" class="text-center py-12 text-slate-400 text-xs">Tidak ada data pegawai yang sesuai dengan kata kunci atau filter pencarian.</td></tr>`;
         return;
@@ -4933,6 +4982,18 @@
       const statBelum = document.getElementById('rekap-stat-belum');
       if (statBelum) statBelum.innerText = mode === 'bulanan' ? '-' : `${belumHadirCount} Orang`;
 
+      const harianWrapper = document.getElementById('tabel-rekap-wrapper');
+      const bulananWrapper = document.getElementById('tabel-rekap-bulanan-wrapper');
+      if (mode === 'bulanan') {
+        if (harianWrapper) harianWrapper.classList.add('hidden');
+        if (bulananWrapper) bulananWrapper.classList.remove('hidden');
+        renderRekapBulananMatrix(targetMonth, filterStatus, dateRecords);
+        return;
+      } else {
+        if (harianWrapper) harianWrapper.classList.remove('hidden');
+        if (bulananWrapper) bulananWrapper.classList.add('hidden');
+      }
+
       if (filtered.length === 0) {
         if (emptyEl) emptyEl.classList.remove('hidden');
         return;
@@ -5033,11 +5094,112 @@
       });
     }
 
+    function renderRekapBulananMatrix(targetMonth, filterStatus, monthRecords) {
+      const thead = document.getElementById('rekap-bulanan-thead');
+      const tbody = document.getElementById('rekap-bulanan-tbody');
+      if (!thead || !tbody) return;
+
+      const parts = targetMonth.split('-');
+      const year = parseInt(parts[0], 10) || new Date().getFullYear();
+      const month = parseInt(parts[1], 10) || (new Date().getMonth() + 1);
+      const daysInMonth = new Date(year, month, 0).getDate();
+
+      // Build Header
+      let dayHeaders = '';
+      for (let d = 1; d <= daysInMonth; d++) {
+        dayHeaders += `<th class="px-1 py-1.5 text-center border border-slate-200 min-w-[22px]">${d}</th>`;
+      }
+
+      thead.innerHTML = `
+        <tr>
+          <th rowspan="2" class="px-2 py-2 text-center border border-slate-200 w-8">NO</th>
+          <th rowspan="2" class="px-2.5 py-2 border border-slate-200 min-w-[170px]">NAMA GURU / KARYAWAN</th>
+          <th colspan="${daysInMonth}" class="px-2 py-1 text-center border border-slate-200 bg-slate-100/80">TANGGAL</th>
+          <th colspan="3" class="px-2 py-1 text-center border border-slate-200 bg-slate-100/80">JUMLAH</th>
+          <th rowspan="2" class="px-2 py-2 text-center border border-slate-200 w-12">%</th>
+        </tr>
+        <tr>
+          ${dayHeaders}
+          <th class="px-1.5 py-1 text-center border border-slate-200 text-emerald-700">SP</th>
+          <th class="px-1.5 py-1 text-center border border-slate-200 text-amber-700">TS</th>
+          <th class="px-1.5 py-1 text-center border border-slate-200 text-slate-600">OFF</th>
+        </tr>
+      `;
+
+      // Index records by pegawai_id + day
+      const recordMap = {};
+      monthRecords.forEach(item => {
+        const dStr = (item.tanggal ? String(item.tanggal).trim().substring(0, 10) : '');
+        const dayNum = parseInt(dStr.split('-')[2], 10);
+        if (!dayNum) return;
+        const key = `${String(item.pegawai_id)}_${dayNum}`;
+        recordMap[key] = item;
+      });
+
+      const sortedPegawai = [...dataPegawai].sort((a, b) => (a.nama_lengkap || '').localeCompare(b.nama_lengkap || ''));
+      tbody.innerHTML = '';
+
+      if (sortedPegawai.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="${daysInMonth + 6}" class="p-8 text-center text-slate-400">Belum ada data guru &amp; karyawan.</td></tr>`;
+        return;
+      }
+
+      sortedPegawai.forEach((p, idx) => {
+        let spCount = 0;
+        let tsCount = 0;
+        let offCount = 0;
+        let dayCells = '';
+
+        for (let d = 1; d <= daysInMonth; d++) {
+          const rec = recordMap[`${String(p.id)}_${d}`];
+          if (!rec) {
+            dayCells += `<td class="px-1 py-1.5 text-center border border-slate-100 text-slate-300">-</td>`;
+            continue;
+          }
+
+          const st = normalizePiketStatus(rec.piket);
+          if (filterStatus && st !== filterStatus) {
+            dayCells += `<td class="px-1 py-1.5 text-center border border-slate-100 text-slate-300">-</td>`;
+            continue;
+          }
+
+          const jamInfo = rec.jam && rec.jam !== '-' ? ` (${rec.jam})` : '';
+          if (st === 'Sambut Pagi') {
+            spCount++;
+            dayCells += `<td class="px-1 py-1.5 text-center border border-slate-100 font-bold text-emerald-600" title="Sambut Pagi${escapeHtml(jamInfo)}">SP</td>`;
+          } else if (st === 'Tidak Sambut Pagi') {
+            tsCount++;
+            dayCells += `<td class="px-1 py-1.5 text-center border border-slate-100 font-bold text-amber-600" title="Tidak Sambut Pagi${escapeHtml(jamInfo)}">TS</td>`;
+          } else {
+            offCount++;
+            dayCells += `<td class="px-1 py-1.5 text-center border border-slate-100 font-semibold text-slate-400" title="OFF / Libur">OFF</td>`;
+          }
+        }
+
+        const totalActive = spCount + tsCount;
+        const pct = totalActive > 0 ? Math.round((spCount / totalActive) * 100) : 0;
+
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50/80 transition';
+        tr.innerHTML = `
+          <td class="px-2 py-1.5 text-center border border-slate-100 text-slate-500 font-medium">${idx + 1}</td>
+          <td class="px-2.5 py-1.5 border border-slate-100 font-bold text-slate-900 whitespace-nowrap">${escapeHtml(p.nama_lengkap)}</td>
+          ${dayCells}
+          <td class="px-1.5 py-1.5 text-center border border-slate-100 font-bold text-emerald-700 bg-emerald-50/30">${spCount || ''}</td>
+          <td class="px-1.5 py-1.5 text-center border border-slate-100 font-bold text-amber-700 bg-amber-50/30">${tsCount || ''}</td>
+          <td class="px-1.5 py-1.5 text-center border border-slate-100 font-semibold text-slate-500 bg-slate-50/50">${offCount || ''}</td>
+          <td class="px-2 py-1.5 text-center border border-slate-100 font-bold text-slate-800">${pct}%</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
     // Fungsi Cetak Dokumen Resmi Rekapitulasi Presensi Sambut Pagi (A4 Format)
     function cetakRekapLaporan() {
-      const tbody = document.getElementById('rekap-tbody');
+      const modeCheck = document.getElementById('rekap-filter-mode') ? document.getElementById('rekap-filter-mode').value : 'harian';
+      const tbody = document.getElementById(modeCheck === 'bulanan' ? 'rekap-bulanan-tbody' : 'rekap-tbody');
       if (!tbody || tbody.children.length === 0) {
-        alert('Tidak ada data presensi untuk dicetak pada tanggal atau filter yang dipilih!');
+        alert('Tidak ada data presensi untuk dicetak pada periode atau filter yang dipilih!');
         return;
       }
 
@@ -5128,6 +5290,18 @@
         }
         return matchDate && matchStatus;
       });
+
+      const harianWrapper = document.getElementById('tabel-rekap-wrapper');
+      const bulananWrapper = document.getElementById('tabel-rekap-bulanan-wrapper');
+      if (mode === 'bulanan') {
+        if (harianWrapper) harianWrapper.classList.add('hidden');
+        if (bulananWrapper) bulananWrapper.classList.remove('hidden');
+        renderRekapBulananMatrix(targetMonth, filterStatus, dateRecords);
+        return;
+      } else {
+        if (harianWrapper) harianWrapper.classList.remove('hidden');
+        if (bulananWrapper) bulananWrapper.classList.add('hidden');
+      }
 
       if (filtered.length === 0) {
         alert('Tidak ada data presensi untuk diunduh pada tanggal atau filter yang dipilih!');
