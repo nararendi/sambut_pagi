@@ -4154,18 +4154,6 @@
       document.getElementById('count-filtered').innerText = filtered.length;
       document.getElementById('count-total').innerText = dataPegawai.length;
 
-      const harianWrapper = document.getElementById('tabel-rekap-wrapper');
-      const bulananWrapper = document.getElementById('tabel-rekap-bulanan-wrapper');
-      if (mode === 'bulanan') {
-        if (harianWrapper) harianWrapper.classList.add('hidden');
-        if (bulananWrapper) bulananWrapper.classList.remove('hidden');
-        renderRekapBulananMatrix(targetMonth, filterStatus, dateRecords);
-        return;
-      } else {
-        if (harianWrapper) harianWrapper.classList.remove('hidden');
-        if (bulananWrapper) bulananWrapper.classList.add('hidden');
-      }
-
       if (filtered.length === 0) {
         tbody.innerHTML = `<tr><td colspan="5" class="text-center py-12 text-slate-400 text-xs">Tidak ada data pegawai yang sesuai dengan kata kunci atau filter pencarian.</td></tr>`;
         return;
